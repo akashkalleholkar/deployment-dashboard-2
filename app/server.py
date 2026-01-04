@@ -30,11 +30,15 @@ wait_for_db()
 
 @server.route("/", methods=["GET"])
 def index():
+    # -----------------------------
     # Dropdown data
+    # -----------------------------
     projects = list_projects()
     environments = list_environments()
 
+    # -----------------------------
     # Read query params
+    # -----------------------------
     selected_project_id = request.args.get("project_id", "all")
     selected_env_id = request.args.get("environment_id", "all")
 
@@ -55,7 +59,9 @@ def index():
         except ValueError:
             selected_env_id = None
 
-    # Summary blocks (work for ALL or filtered)
+    # -----------------------------
+    # Summary cards
+    # -----------------------------
     week_total = deployments_current_week(
         selected_project_id, selected_env_id
     )
@@ -66,17 +72,27 @@ def index():
         selected_project_id, selected_env_id
     )
 
-    # Charts / tables
+    # -----------------------------
+    # Tables (service-wise data)
+    # -----------------------------
     day_rows = deployments_by_day(
         selected_project_id, selected_env_id, days=30
     )
+
     week_rows = deployments_by_week(
         selected_project_id, selected_env_id, weeks=12
     )
+
     month_rows = deployments_by_month(
         selected_project_id, selected_env_id, months=12
     )
 
+    # -----------------------------
+    # Render UI
+    # -----------------------------
+    print("DAY ROWS:", day_rows)
+    print("WEEK ROWS:", week_rows)
+    print("MONTH ROWS:", month_rows)
     return render_template(
         "index.html",
         projects=projects,
@@ -94,4 +110,3 @@ def index():
 
 if __name__ == "__main__":
     server.run(host="0.0.0.0", port=Config.PORT)
-

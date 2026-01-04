@@ -23,14 +23,22 @@ def list_environments():
 
 
 # -----------------------------
-# Charts (filtered by project & env)
+# Day / Week / Month with SERVICE WISE COUNTS
 # -----------------------------
 
-def deployments_by_day(project_id, environment_id, days=30):
+def deployments_by_day(project_id=None, environment_id=None, days=30):
     sql = """
-        SELECT DATE(deployed_at) AS d, COUNT(*) AS cnt
-        FROM deployments
-        WHERE deployed_at >= DATE_SUB(CURDATE(), INTERVAL :days DAY)
+        SELECT
+            d,
+            SUM(cnt) AS cnt,
+            GROUP_CONCAT(CONCAT(service_name, ' (', cnt, ')') SEPARATOR ', ') AS services
+        FROM (
+            SELECT
+                DATE(deployed_at) AS d,
+                service_name,
+                COUNT(*) AS cnt
+            FROM deployments
+            WHERE deployed_at >= DATE_SUB(CURDATE(), INTERVAL :days DAY)
     """
     params = {"days": days}
 
@@ -42,17 +50,30 @@ def deployments_by_day(project_id, environment_id, days=30):
         sql += " AND environment_id = :environment_id"
         params["environment_id"] = environment_id
 
-    sql += " GROUP BY d ORDER BY d ASC"
+    sql += """
+            GROUP BY DATE(deployed_at), service_name
+        ) t
+        GROUP BY d
+        ORDER BY d ASC
+    """
 
     with SessionLocal() as s:
         return s.execute(text(sql), params).all()
 
 
-def deployments_by_week(project_id, environment_id, weeks=12):
+def deployments_by_week(project_id=None, environment_id=None, weeks=12):
     sql = """
-        SELECT YEARWEEK(deployed_at, 3) AS yw, COUNT(*) AS cnt
-        FROM deployments
-        WHERE deployed_at >= DATE_SUB(CURDATE(), INTERVAL :weeks WEEK)
+        SELECT
+            yw,
+            SUM(cnt) AS cnt,
+            GROUP_CONCAT(CONCAT(service_name, ' (', cnt, ')') SEPARATOR ', ') AS services
+        FROM (
+            SELECT
+                YEARWEEK(deployed_at, 3) AS yw,
+                service_name,
+                COUNT(*) AS cnt
+            FROM deployments
+            WHERE deployed_at >= DATE_SUB(CURDATE(), INTERVAL :weeks WEEK)
     """
     params = {"weeks": weeks}
 
@@ -64,17 +85,30 @@ def deployments_by_week(project_id, environment_id, weeks=12):
         sql += " AND environment_id = :environment_id"
         params["environment_id"] = environment_id
 
-    sql += " GROUP BY yw ORDER BY yw ASC"
+    sql += """
+            GROUP BY YEARWEEK(deployed_at, 3), service_name
+        ) t
+        GROUP BY yw
+        ORDER BY yw ASC
+    """
 
     with SessionLocal() as s:
         return s.execute(text(sql), params).all()
 
 
-def deployments_by_month(project_id, environment_id, months=12):
+def deployments_by_month(project_id=None, environment_id=None, months=12):
     sql = """
-        SELECT DATE_FORMAT(deployed_at, '%Y-%m') AS ym, COUNT(*) AS cnt
-        FROM deployments
-        WHERE deployed_at >= DATE_SUB(LAST_DAY(CURDATE()), INTERVAL :months MONTH)
+        SELECT
+            ym,
+            SUM(cnt) AS cnt,
+            GROUP_CONCAT(CONCAT(service_name, ' (', cnt, ')') SEPARATOR ', ') AS services
+        FROM (
+            SELECT
+                DATE_FORMAT(deployed_at, '%Y-%m') AS ym,
+                service_name,
+                COUNT(*) AS cnt
+            FROM deployments
+            WHERE deployed_at >= DATE_SUB(LAST_DAY(CURDATE()), INTERVAL :months MONTH)
     """
     params = {"months": months}
 
@@ -86,7 +120,12 @@ def deployments_by_month(project_id, environment_id, months=12):
         sql += " AND environment_id = :environment_id"
         params["environment_id"] = environment_id
 
-    sql += " GROUP BY ym ORDER BY ym ASC"
+    sql += """
+            GROUP BY ym, service_name
+        ) t
+        GROUP BY ym
+        ORDER BY ym ASC
+    """
 
     with SessionLocal() as s:
         return s.execute(text(sql), params).all()
@@ -94,9 +133,6 @@ def deployments_by_month(project_id, environment_id, months=12):
 
 # -----------------------------
 # Summary boxes (Week / Month / Year)
-# Works for:
-# - All projects + all envs
-# - Specific project + env
 # -----------------------------
 
 def deployments_current_week(project_id=None, environment_id=None):
@@ -158,4 +194,3 @@ def deployments_current_year(project_id=None, environment_id=None):
 
     with SessionLocal() as s:
         return s.execute(text(sql), params).scalar() or 0
-
