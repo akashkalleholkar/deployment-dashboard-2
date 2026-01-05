@@ -124,6 +124,14 @@ td {
   vertical-align: top;
 }
 
+/* Service list column – prevents UI breaking */
+.services-cell {
+  max-width: 600px;
+  white-space: normal;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
 thead th {
   background: #0f1320;
   color: var(--muted);

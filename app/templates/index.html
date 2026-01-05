@@ -18,10 +18,15 @@
   <section class="filters">
     <form method="get" id="filterForm">
 
+      <!-- Preserve summary filters -->
+      <input type="hidden" name="year" value="{{ selected_year }}">
+      <input type="hidden" name="month" value="{{ selected_month }}">
+      <input type="hidden" name="week" value="{{ selected_week }}">
+
       <!-- Project Dropdown -->
       <label for="project">Project:</label>
       <select name="project_id" id="project"
-              onchange="document.getElementById('filterForm').submit();">
+              onchange="this.form.submit();">
 
         <option value="all"
           {% if selected_project_id is none %}selected{% endif %}>
@@ -42,7 +47,7 @@
         <label class="tab">
           <input type="radio" name="environment_id" value="all"
                  {% if selected_env_id is none %}checked{% endif %}
-                 onchange="document.getElementById('filterForm').submit();">
+                 onchange="this.form.submit();">
           <span>ALL</span>
         </label>
 
@@ -50,7 +55,7 @@
           <label class="tab">
             <input type="radio" name="environment_id" value="{{ e.id }}"
                    {% if e.id == selected_env_id %}checked{% endif %}
-                   onchange="document.getElementById('filterForm').submit();">
+                   onchange="this.form.submit();">
             <span>{{ e.name|upper }}</span>
           </label>
         {% endfor %}
@@ -61,20 +66,66 @@
 
   <!-- ================= SUMMARY CARDS ================= -->
   <div class="stats-container">
+
+    <!-- WEEK -->
     <div class="stat-card">
-      <h3>This Week</h3>
+      <h3>Week</h3>
+      <form method="get">
+        <input type="hidden" name="project_id" value="{{ selected_project_id or 'all' }}">
+        <input type="hidden" name="environment_id" value="{{ selected_env_id or 'all' }}">
+        <input type="hidden" name="year" value="{{ selected_year }}">
+
+        <select name="week" onchange="this.form.submit()">
+          {% for w in weeks %}
+            <option value="{{ w }}"
+              {% if w == selected_week %}selected{% endif %}>
+              {{ w }}
+            </option>
+          {% endfor %}
+        </select>
+      </form>
       <p class="stat-value">{{ week_total }}</p>
     </div>
 
+    <!-- MONTH -->
     <div class="stat-card">
-      <h3>This Month</h3>
+      <h3>Month</h3>
+      <form method="get">
+        <input type="hidden" name="project_id" value="{{ selected_project_id or 'all' }}">
+        <input type="hidden" name="environment_id" value="{{ selected_env_id or 'all' }}">
+        <input type="hidden" name="year" value="{{ selected_year }}">
+
+        <select name="month" onchange="this.form.submit()">
+          {% for m in months %}
+            <option value="{{ m }}"
+              {% if m == selected_month %}selected{% endif %}>
+              {{ m }}
+            </option>
+          {% endfor %}
+        </select>
+      </form>
       <p class="stat-value">{{ month_total }}</p>
     </div>
 
+    <!-- YEAR -->
     <div class="stat-card">
-      <h3>This Year</h3>
+      <h3>Year</h3>
+      <form method="get">
+        <input type="hidden" name="project_id" value="{{ selected_project_id or 'all' }}">
+        <input type="hidden" name="environment_id" value="{{ selected_env_id or 'all' }}">
+
+        <select name="year" onchange="this.form.submit()">
+          {% for y in years %}
+            <option value="{{ y }}"
+              {% if y == selected_year %}selected{% endif %}>
+              {{ y }}
+            </option>
+          {% endfor %}
+        </select>
+      </form>
       <p class="stat-value">{{ year_total }}</p>
     </div>
+
   </div>
 
   <!-- ================= DAY-WISE ================= -->
@@ -86,26 +137,27 @@
              onkeyup="filterTable('day-table', this.value)">
     </div>
 
-  <table id="day-table">
-  <thead>
-    <tr>
-      <th>Date</th>
-      <th>Total Count</th>
-      <th>Service-wise Deployments</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for r in day_rows %}
-    <tr>
-      <td>{{ r.d }}</td>
-      <td>{{ r.cnt }}</td>
-      <td>{{ r.services or '-' }}</td>
-    </tr>
-    {% else %}
-    <tr><td colspan="3" class="empty">No data</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+    <table id="day-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Total Count</th>
+          <th>Service-wise Deployments</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in day_rows %}
+        <tr>
+          <td>{{ r.d }}</td>
+          <td>{{ r.cnt }}</td>
+          <td>{{ r.services or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">No data</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
 
   <!-- ================= WEEKLY ================= -->
   <section>
@@ -116,27 +168,27 @@
              onkeyup="filterTable('week-table', this.value)">
     </div>
 
-      <table id="week-table">
-  <thead>
-    <tr>
-      <th>Year-Week</th>
-      <th>Total Count</th>
-      <th>Service-wise Deployments</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for r in week_rows %}
-    <tr>
-      <td>{{ r.yw }}</td>
-      <td>{{ r.cnt }}</td>
-      <td>{{ r.services or '-' }}</td>
-    </tr>
-    {% else %}
-    <tr><td colspan="3" class="empty">No data</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-
+    <table id="week-table">
+      <thead>
+        <tr>
+          <th>Year-Week</th>
+          <th>Total Count</th>
+          <th>Service-wise Deployments</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in week_rows %}
+        <tr>
+          <td>{{ r.yw }}</td>
+          <td>{{ r.cnt }}</td>
+          <td>{{ r.services or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">No data</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
 
   <!-- ================= MONTHLY ================= -->
   <section>
@@ -146,28 +198,30 @@
       <input type="text" placeholder="Search month / service"
              onkeyup="filterTable('month-table', this.value)">
     </div>
-    
-    <table id="month-table">
-  <thead>
-    <tr>
-      <th>Year-Month</th>
-      <th>Total Count</th>
-      <th>Service-wise Deployments</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for r in month_rows %}
-    <tr>
-      <td>{{ r.ym }}</td>
-      <td>{{ r.cnt }}</td>
-      <td>{{ r.services or '-' }}</td>
-    </tr>
-    {% else %}
-    <tr><td colspan="3" class="empty">No data</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
 
+    <table id="month-table">
+      <thead>
+        <tr>
+          <th>Year-Month</th>
+          <th>Total Count</th>
+          <th>Service-wise Deployments</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in month_rows %}
+        <tr>
+          <td>{{ r.ym }}</td>
+          <td>{{ r.cnt }}</td>
+          <td>{{ r.services or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">No data</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+</main>
 
 <!-- ================= JS ================= -->
 <script>

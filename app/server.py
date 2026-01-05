@@ -1,15 +1,25 @@
 from flask import Flask, render_template, request
+from datetime import date
 from app.config import Config
 from app.db import wait_for_db
 from app.queries import (
     list_projects,
     list_environments,
+
+    # charts
     deployments_by_day,
     deployments_by_week,
     deployments_by_month,
-    deployments_current_week,
-    deployments_current_month,
-    deployments_current_year,
+
+    # dropdowns
+    list_years,
+    list_weeks,
+    list_months,
+
+    # summary counts
+    deployments_by_week_selected,
+    deployments_by_month_selected,
+    deployments_by_year_selected,
 )
 
 
@@ -37,12 +47,11 @@ def index():
     environments = list_environments()
 
     # -----------------------------
-    # Read query params
+    # Project & Environment filters
     # -----------------------------
     selected_project_id = request.args.get("project_id", "all")
     selected_env_id = request.args.get("environment_id", "all")
 
-    # Convert "all" → None, else int
     if selected_project_id == "all":
         selected_project_id = None
     else:
@@ -60,51 +69,109 @@ def index():
             selected_env_id = None
 
     # -----------------------------
-    # Summary cards
+    # Year / Month / Week dropdowns
     # -----------------------------
-    week_total = deployments_current_week(
-        selected_project_id, selected_env_id
+    years = list_years()
+
+    today = date.today()
+    current_year = today.year
+    current_week = int(today.strftime("%G%V"))  # ISO year-week
+    current_month = today.month
+
+    selected_year = request.args.get("year", current_year)
+    selected_week = request.args.get("week", current_week)
+    selected_month = request.args.get("month", current_month)
+
+    try:
+        selected_year = int(selected_year)
+    except ValueError:
+        selected_year = current_year
+
+    try:
+        selected_week = int(selected_week)
+    except ValueError:
+        selected_week = current_week
+
+    try:
+        selected_month = int(selected_month)
+    except ValueError:
+        selected_month = current_month
+
+    weeks = list_weeks(selected_year)
+    months = list_months(selected_year)
+
+    # -----------------------------
+    # Summary cards (SELECTABLE)
+    # -----------------------------
+    week_total = deployments_by_week_selected(
+        selected_week,
+        selected_project_id,
+        selected_env_id,
     )
-    month_total = deployments_current_month(
-        selected_project_id, selected_env_id
+
+    month_total = deployments_by_month_selected(
+        selected_year,
+        selected_month,
+        selected_project_id,
+        selected_env_id,
     )
-    year_total = deployments_current_year(
-        selected_project_id, selected_env_id
+
+    year_total = deployments_by_year_selected(
+        selected_year,
+        selected_project_id,
+        selected_env_id,
     )
 
     # -----------------------------
     # Tables (service-wise data)
     # -----------------------------
     day_rows = deployments_by_day(
-        selected_project_id, selected_env_id, days=30
+        selected_project_id,
+        selected_env_id,
+        days=30
     )
 
     week_rows = deployments_by_week(
-        selected_project_id, selected_env_id, weeks=12
+        selected_project_id,
+        selected_env_id,
+        weeks=12
     )
 
     month_rows = deployments_by_month(
-        selected_project_id, selected_env_id, months=12
+        selected_project_id,
+        selected_env_id,
+        months=12
     )
 
     # -----------------------------
     # Render UI
     # -----------------------------
-    print("DAY ROWS:", day_rows)
-    print("WEEK ROWS:", week_rows)
-    print("MONTH ROWS:", month_rows)
     return render_template(
         "index.html",
+
+        # filters
         projects=projects,
         environments=environments,
         selected_project_id=selected_project_id,
         selected_env_id=selected_env_id,
-        day_rows=day_rows,
-        week_rows=week_rows,
-        month_rows=month_rows,
+
+        # summary dropdowns
+        years=years,
+        weeks=weeks,
+        months=months,
+        selected_year=selected_year,
+        selected_week=selected_week,
+        selected_month=selected_month,
+
+        # summary values
         week_total=week_total,
         month_total=month_total,
         year_total=year_total,
+
+        # tables
+        day_rows=day_rows,
+        week_rows=week_rows,
+        month_rows=month_rows,
     )
 
 

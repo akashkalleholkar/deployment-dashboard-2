@@ -23,7 +23,43 @@ def list_environments():
 
 
 # -----------------------------
-# Day / Week / Month with SERVICE WISE COUNTS
+# Year / Month / Week dropdowns
+# -----------------------------
+
+def list_years():
+    sql = """
+        SELECT DISTINCT YEAR(deployed_at) AS year
+        FROM deployments
+        ORDER BY year DESC
+    """
+    with SessionLocal() as s:
+        return [r.year for r in s.execute(text(sql)).all()]
+
+
+def list_weeks(year):
+    sql = """
+        SELECT DISTINCT YEARWEEK(deployed_at, 3) AS yw
+        FROM deployments
+        WHERE YEAR(deployed_at) = :year
+        ORDER BY yw DESC
+    """
+    with SessionLocal() as s:
+        return [r.yw for r in s.execute(text(sql), {"year": year}).all()]
+
+
+def list_months(year):
+    sql = """
+        SELECT DISTINCT MONTH(deployed_at) AS month
+        FROM deployments
+        WHERE YEAR(deployed_at) = :year
+        ORDER BY month DESC
+    """
+    with SessionLocal() as s:
+        return [r.month for r in s.execute(text(sql), {"year": year}).all()]
+
+
+# -----------------------------
+# Day / Week / Month charts
 # -----------------------------
 
 def deployments_by_day(project_id=None, environment_id=None, days=30):
@@ -132,16 +168,16 @@ def deployments_by_month(project_id=None, environment_id=None, months=12):
 
 
 # -----------------------------
-# Summary boxes (Week / Month / Year)
+# Summary boxes (Selectable)
 # -----------------------------
 
-def deployments_current_week(project_id=None, environment_id=None):
+def deployments_by_week_selected(yearweek, project_id=None, environment_id=None):
     sql = """
         SELECT COUNT(*) AS cnt
         FROM deployments
-        WHERE YEARWEEK(deployed_at, 3) = YEARWEEK(CURDATE(), 3)
+        WHERE YEARWEEK(deployed_at, 3) = :yw
     """
-    params = {}
+    params = {"yw": yearweek}
 
     if project_id:
         sql += " AND project_id = :project_id"
@@ -155,14 +191,14 @@ def deployments_current_week(project_id=None, environment_id=None):
         return s.execute(text(sql), params).scalar() or 0
 
 
-def deployments_current_month(project_id=None, environment_id=None):
+def deployments_by_month_selected(year, month, project_id=None, environment_id=None):
     sql = """
         SELECT COUNT(*) AS cnt
         FROM deployments
-        WHERE YEAR(deployed_at) = YEAR(CURDATE())
-          AND MONTH(deployed_at) = MONTH(CURDATE())
+        WHERE YEAR(deployed_at) = :year
+          AND MONTH(deployed_at) = :month
     """
-    params = {}
+    params = {"year": year, "month": month}
 
     if project_id:
         sql += " AND project_id = :project_id"
@@ -176,13 +212,13 @@ def deployments_current_month(project_id=None, environment_id=None):
         return s.execute(text(sql), params).scalar() or 0
 
 
-def deployments_current_year(project_id=None, environment_id=None):
+def deployments_by_year_selected(year, project_id=None, environment_id=None):
     sql = """
         SELECT COUNT(*) AS cnt
         FROM deployments
-        WHERE YEAR(deployed_at) = YEAR(CURDATE())
+        WHERE YEAR(deployed_at) = :year
     """
-    params = {}
+    params = {"year": year}
 
     if project_id:
         sql += " AND project_id = :project_id"
@@ -194,3 +230,4 @@ def deployments_current_year(project_id=None, environment_id=None):
 
     with SessionLocal() as s:
         return s.execute(text(sql), params).scalar() or 0
+
