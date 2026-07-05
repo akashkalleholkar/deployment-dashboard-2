@@ -1,0 +1,32 @@
+replicaCount: 1
+
+image:
+  repository: coolakash/dashboard
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 90
+  targetPort: 8080
+
+ingress:
+  enabled: true
+  className: nginx
+  host: dashboard.local
+
+mysql:
+  host: mysql
+  port: 3306
+  database: dashboard
+  username: dashboard
+  password: dashboard123
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+  limits:
+    cpu: 500m
+    memory: 512Mi

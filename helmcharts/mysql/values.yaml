@@ -1,0 +1,13 @@
+image:
+  repository: coolakash/mysql
+  tag: "dash"
+
+database: deployments
+
+username: dashboard
+
+password: dashboard123
+
+rootPassword: root123
+
+storage: 2Gi
